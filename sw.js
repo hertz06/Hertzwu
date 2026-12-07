@@ -1,1 +1,11 @@
-const CACHE='daily-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon.svg'])).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request).then(r=>r||(e.request.mode==='navigate'?caches.match('./index.html'):Response.error()))))});
+const cacheName='daily-hertzwu-v2.1';
+const files=['./index.html','./cloud.js','./supabase.js','./manifest.webmanifest','./icon.svg'];
+self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files)));
+self.onactivate=e=>e.waitUntil(caches.delete('daily-v1').then(()=>self.clients.claim()));
+self.onfetch=e=>{
+ if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
+ const path=e.request.mode==='navigate'?'./index.html':e.request;
+ e.respondWith(caches.open(cacheName).then(async c=>(await c.match(path))||fetch(e.request)));
+};
+self.onpush=e=>e.waitUntil(self.registration.showNotification('每日待办',{body:'到提醒时间了，打开待办查看。',tag:e.data?.text(),icon:'./icon.svg'}));
+self.onnotificationclick=e=>{e.notification.close();e.waitUntil(clients.openWindow(self.registration.scope))};
